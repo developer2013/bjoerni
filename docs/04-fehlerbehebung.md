@@ -9,12 +9,36 @@ scan2nas test
 Der Selbsttest zeigt dir meistens schon, wo es hakt. Darunter findest du die
 häufigsten Probleme, sortiert nach Bereich.
 
+- [Alle Protokolle auf einmal einsammeln](#alle-protokolle-auf-einmal-einsammeln)
 - [Installation](#installation)
 - [NAS](#nas)
 - [Scanner](#scanner)
 - [Weboberfläche](#weboberfläche)
 - [Texterkennung (OCR)](#texterkennung-ocr)
 - [Einzug-Automatik](#einzug-automatik)
+
+---
+
+## Alle Protokolle auf einmal einsammeln
+
+Du kommst nicht weiter und willst jemandem zeigen, was los ist? Dann diesen Befehl
+in der **Shell des Proxmox-Hosts** einfügen (nicht im Container):
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/developer2013/bjoerni/main/protokoll.sh)"
+```
+
+- Er sammelt alles Wichtige: NAS, NAS-Wächter, Container, Selbsttest, Dienste und die
+  Protokolle von scan2nas, Weboberfläche und iPhone-Zugang.
+- Er fragt, ob er einen **Testscan** machen soll. Sag **j**, wenn das Scannen nicht
+  klappt. Dann siehst du die genaue Fehlermeldung. Leg vorher ein Blatt aufs Glas.
+- Er verändert nichts. Passwörter werden geschwärzt.
+- Am Ende steht unter **„Auffällig“**, was schiefging. Alles zusammen liegt in
+  `/root/scan2nas-protokoll-<Datum>.txt`.
+- Zum Weitergeben zeigt er dir einen `cp`-Befehl. Damit landet die Datei auf dem NAS
+  und du kannst sie vom PC aus öffnen oder verschicken.
+
+Fenster offen lassen, bis „Gespeichert in“ erscheint (1–2 Minuten).
 
 ---
 

@@ -100,6 +100,13 @@ systemctl restart scan2nas         # … und übernehmen
 journalctl -u scan2nas -f          # Meldungen live mitlesen
 ```
 
+Klappt etwas nicht? Dann sammelt dieser Befehl **auf dem Proxmox-Host** alle
+Protokolle in einer Datei ([mehr dazu](docs/04-fehlerbehebung.md#alle-protokolle-auf-einmal-einsammeln)):
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/developer2013/bjoerni/main/protokoll.sh)"
+```
+
 ## Dokumentation
 
 | Datei | Inhalt |
@@ -129,6 +136,7 @@ bjoerni/
 ├── README.md                          ← du bist hier
 ├── AGENTS.md / CLAUDE.md              Hinweise für KI-Assistenten, die am Projekt mitarbeiten
 ├── einrichten.sh                      der Assistent für den Einzeiler (Dialoge, Scanner-Suche, NAS-Test)
+├── protokoll.sh                       sammelt bei Problemen alle Protokolle in einer Datei (Einzeiler)
 ├── proxmox/
 │   ├── lxc-erstellen.sh               läuft auf dem Proxmox-Host: NAS, Container, Installation
 │   └── proxmox.conf.beispiel          Vorlage für deine Einstellungen
@@ -145,7 +153,8 @@ bjoerni/
 ├── tests/
 │   ├── test_scan2nas.py               automatische Tests (ohne Scanner/NAS lauffähig)
 │   ├── test_einrichten.py             Tests für den Assistenten (simulierte Dialoge)
-│   └── test_kurzbefehl.py             Tests für den Kurzbefehl-Zugang (lässt nur Scan-Befehle durch)
+│   ├── test_kurzbefehl.py             Tests für den Kurzbefehl-Zugang (lässt nur Scan-Befehle durch)
+│   └── test_protokoll.py              Tests für das Protokoll-Skript (schwärzt Passwörter, läuft immer durch)
 ├── docs/                              ausführliche Anleitungen zu scan2nas
 └── adguard-home/                      eigenständige Anleitung: AdGuard Home auf Proxmox
 ```

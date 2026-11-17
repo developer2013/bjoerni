@@ -46,6 +46,8 @@ Canon TR8550 ──eSCL (HTTP :80/eSCL)──▶ Container "scanner" ──Bind-
 | `tests/test_scan2nas.py` | unittest, läuft ohne Scanner/NAS (simuliert `scanimage`/`img2pdf`) | überall |
 | `tests/test_einrichten.py` | Tests für `einrichten.sh`: Prüffunktionen, Konfig-Rundreise, kompletter Dialogablauf mit Attrappen (whiptail, pvesm, ip, mount) | überall |
 | `tests/test_kurzbefehl.py` | Tests für den Kurzbefehl-Zugang: Whitelist, Ablehnung eingeschleuster Befehle, leeres Skript-Feld, Schlüssel eintragen | überall |
+| `protokoll.sh` | Einzeiler zur Fehlersuche: sammelt Host-Zustand (NAS, Wächter, `pct config`) und per `pct exec` Selbsttest, Dienste und Journale aus dem Container in `/root/scan2nas-protokoll-*.txt` (0600). Optional Testscan mit `-v`. Verändert nichts, schwärzt Geheimnisse (`schwaerzen`). Läuft auch direkt im Container. Die Container-Funktionen werden per `declare -f` übertragen, dürfen also nur einander aufrufen | Proxmox-Host (oder Container), per `bash -c "$(curl …)"` |
+| `tests/test_protokoll.py` | Tests für `protokoll.sh`: Schwärzen, Einstellungen lesen, Exit-Codes/Zeitlimit, kompletter Lauf mit Attrappen (`pct exec` läuft lokal) | überall |
 | `docs/` | Anleitungen für Björn (01 Vorbereitung, 02 Installation, 03 Benutzung, 04 Fehlerbehebung, 05 iPhone-Kurzbefehl/Siri) | – |
 | `adguard-home/` | **Eigenständige** Anleitung „AdGuard Home auf Proxmox“. Nutzt das Community Script `community-scripts/ProxmoxVE/ct/adguard.sh`. Begriffe aus der Oberfläche stammen aus AdGuards `client/src/__locales/de.json`, bei Änderungen dort nachschlagen. Beispiel-IPs: FRITZ!Box `.1`, Proxmox `.5`, Drucker `.50`, AdGuard `.53`, scan2nas `.60` | – |
 | `ideen/` | **Noch nicht umgesetzte** Ideen mit Entwurf und offenen Fragen, z. B. `paperless-ngx.md`. Vor dem Umsetzen dort die Entscheidungen lesen und offene Punkte mit Carsten klären | – |
@@ -76,8 +78,12 @@ Canon TR8550 ──eSCL (HTTP :80/eSCL)──▶ Container "scanner" ──Bind-
   `abbruch` das Skript beenden (aus `$(…)` heraus ginge das nicht). Gespeichert wird mit
   `printf '%s=%q'`, damit `source` auch Passwörter mit Sonderzeichen exakt zurückliest.
   Ganz unten verhindert `SCAN2NAS_NUR_LADEN=1`, dass `main` läuft (für die Tests).
-- **Die Einzeiler-URL ist öffentlich dokumentiert:** `einrichten.sh` im Wurzelordner,
-  Branch `main`. Nicht umbenennen oder verschieben.
+- **Die Einzeiler-URLs sind öffentlich dokumentiert:** `einrichten.sh` und `protokoll.sh`
+  im Wurzelordner, Branch `main`. Nicht umbenennen oder verschieben.
+- **`protokoll.sh`:** Jede Ausgabe läuft über `abschnitt` (Zeitlimit, schwärzt, bricht nie ab).
+  Fehlgeschlagene Abschnitte erzeugen eine Zeile mit `⚠`, die am Ende als „Auffällig“
+  zusammengefasst wird. Den Exit-Code liefert `PIPESTATUS`, denn im Container (`bash -c`)
+  gilt kein `pipefail`.
 - Versionsnummer: `VERSION` in `programm/scan2nas.py`.
 
 ## Unverrückbare Regeln (Invarianten)
@@ -115,7 +121,7 @@ Canon TR8550 ──eSCL (HTTP :80/eSCL)──▶ Container "scanner" ──Bind-
 
 ```bash
 python3 -m unittest discover -s tests -v                     # alle Tests
-bash -n einrichten.sh proxmox/lxc-erstellen.sh installation/installieren.sh programm/kurzbefehl.sh
+bash -n einrichten.sh protokoll.sh proxmox/lxc-erstellen.sh installation/installieren.sh programm/kurzbefehl.sh
 node --check konfiguration/scanservjs-config.local.js         # JS-Syntax (falls node da ist)
 ```
 
