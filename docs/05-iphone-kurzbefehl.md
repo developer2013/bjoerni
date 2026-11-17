@@ -92,6 +92,7 @@ aber nur als Banner.)
 ┌ Aus Menü auswählen  (Frage: „Was scannen?“)
 │   • Einzug (mehrere Seiten)  →  Text: einzug
 │   • Einzug in Farbe          →  Text: einzug farbe
+│   • Einzug, jedes Blatt ein PDF  →  Text: einzug einzeln
 │   • Glas (eine Seite)        →  Text: glas
 │   • Foto (600 dpi)           →  Text: foto
 └ Ende des Menüs
@@ -109,6 +110,7 @@ ins Feld „Eingabe“.
 |---|---|
 | `einzug` | alle Seiten aus dem Einzug in ein PDF, Graustufen, mit Texterkennung |
 | `einzug farbe` | dasselbe in Farbe |
+| `einzug einzeln` | jedes Blatt aus dem Einzug wird ein **eigenes** PDF (`…_Blatt-1.pdf`, `…_Blatt-2.pdf` …), Graustufen, mit Texterkennung |
 | `glas` | eine Seite vom Vorlagenglas, Farbe |
 | `glas grau` | eine Seite vom Vorlagenglas, Graustufen |
 | `foto` | Vorlagenglas, Farbe, 600 dpi, ohne Texterkennung |
@@ -127,6 +129,10 @@ Groß-/Kleinschreibung ist egal. Alles andere wird abgelehnt.
      **„Immer erlauben“** bestätigen
   3. Für das Vorlagenglas: in der Übersicht lange auf den Kurzbefehl drücken →
      **Duplizieren** → „Glas scannen“ nennen, Skript `glas`
+  4. Jedes Blatt als eigenes PDF: genauso duplizieren → „Einzeln scannen“ nennen,
+     Skript `einzug einzeln`. Dann hast du die Wahl:
+     „**Hey Siri, Einzug scannen**“ = alle Blätter in **ein** PDF,
+     „**Hey Siri, Einzeln scannen**“ = **ein PDF pro Blatt**.
 
   Nur „Scannen“ als Name besser vermeiden. Siri verwechselt das leicht mit dem
   eingebauten „Dokument scannen“ der Notizen-App. Bei gesperrtem iPhone will Siri

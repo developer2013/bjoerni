@@ -251,15 +251,39 @@ class ScanAblaufTest(unittest.TestCase):
         self._tmp.cleanup()
 
     def test_einzug_drei_seiten(self):
-        ziel = s.scannen(self.k, "einzug", "grau", 300, ocr=False)
-        self.assertEqual(ziel, self.nas / "Scan.pdf")
-        self.assertEqual(ziel.read_text(), "%PDF seite-001.jpg seite-002.jpg seite-003.jpg")
+        abgelegt = s.scannen(self.k, "einzug", "grau", 300, ocr=False)
+        self.assertEqual(abgelegt, [self.nas / "Scan.pdf"])
+        self.assertEqual(abgelegt[0].read_text(), "%PDF seite-001.jpg seite-002.jpg seite-003.jpg")
+
+    def test_einzug_einzeln_ein_pdf_pro_blatt(self):
+        abgelegt = s.scannen(self.k, "einzug", "grau", 300, ocr=False, einzeln=True)
+        self.assertEqual([p.name for p in abgelegt],
+                         ["Scan_Blatt-1.pdf", "Scan_Blatt-2.pdf", "Scan_Blatt-3.pdf"])
+        self.assertEqual([p.read_text() for p in abgelegt],
+                         ["%PDF seite-001.jpg", "%PDF seite-002.jpg", "%PDF seite-003.jpg"])
+        self.assertEqual(sorted(p.name for p in self.nas.iterdir()),
+                         ["Scan_Blatt-1.pdf", "Scan_Blatt-2.pdf", "Scan_Blatt-3.pdf"])
+
+    def test_einzeln_mit_nur_einem_blatt_bekommt_keinen_zusatz(self):
+        abgelegt = s.scannen(self.k, "glas", "farbe", 300, ocr=False, einzeln=True)
+        self.assertEqual([p.name for p in abgelegt], ["Scan.pdf"])
+
+    def test_einzeln_ohne_nas_kommt_alles_in_die_warteschlange(self):
+        self.nas.rmdir()
+        abgelegt = s.scannen(self.k, "einzug", "grau", 300, ocr=False, einzeln=True)
+        self.assertEqual(len(abgelegt), 3)
+        self.assertTrue(all(p.parent == self.k.pfad("WARTESCHLANGE") for p in abgelegt))
+
+    def test_blatt_dateinamen(self):
+        self.assertEqual(s.blatt_relpfad(Path("2026/Scan.pdf"), 2, 3), Path("2026/Scan_Blatt-2.pdf"))
+        self.assertEqual(s.blatt_relpfad(Path("2026/Scan.pdf"), 3, 12), Path("2026/Scan_Blatt-03.pdf"),
+                         "ab 10 Blatt mit führender Null, damit die Sortierung stimmt")
 
     def test_glas_eine_seite_und_kein_ueberschreiben(self):
         s.scannen(self.k, "glas", "farbe", 300, ocr=False)
         zweiter = s.scannen(self.k, "glas", "farbe", 300, ocr=False)
-        self.assertEqual(zweiter.name, "Scan_2.pdf")
-        self.assertEqual(zweiter.read_text(), "%PDF seite-001.jpg")
+        self.assertEqual([p.name for p in zweiter], ["Scan_2.pdf"])
+        self.assertEqual(zweiter[0].read_text(), "%PDF seite-001.jpg")
 
     def test_falsche_quelle(self):
         with self.assertRaises(s.KonfigFehler):

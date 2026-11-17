@@ -20,6 +20,10 @@ echo "$*" >> "$PROTOKOLL"
 case "$*" in
   *papierlos*) echo "FEHLER: Der Scanner hat keine Seite geliefert (Exit-Code 7). Liegt Papier im Einzug?" >&2; exit 1 ;;
   status*)     echo "Zustand: Idle"; echo "Einzug:  ScannerAdfLoaded" ;;
+  *--einzeln*) echo "INFO: 3 Seite(n) gescannt – erstelle 3 einzelne PDFs …" >&2
+               for n in 1 2 3; do
+                 echo "INFO: Gespeichert auf dem NAS: /mnt/nas/Scans/2026/2026-11/Scan_2026-11-17_22-00-00_Blatt-$n.pdf" >&2
+               done ;;
   *)           echo "INFO: 3 Seite(n) gescannt – erstelle PDF …" >&2
                echo "INFO: Gespeichert auf dem NAS: /mnt/nas/Scans/2026/2026-11/Scan_2026-11-12_21-50-00.pdf" >&2 ;;
 esac
@@ -55,6 +59,8 @@ class KurzbefehlTest(unittest.TestCase):
         faelle = {
             "einzug": "scannen -q einzug -m grau",
             "Einzug  Farbe": "scannen -q einzug -m farbe",   # Groß/klein und Leerzeichen egal
+            "einzug einzeln": "scannen -q einzug -m grau --einzeln",
+            "Einzug Einzeln": "scannen -q einzug -m grau --einzeln",
             "glas": "scannen -q glas -m farbe",
             "glas grau": "scannen -q glas -m grau",
             "foto": "scannen -q glas -m farbe -d 600 --ohne-ocr",
@@ -71,6 +77,13 @@ class KurzbefehlTest(unittest.TestCase):
         self.assertEqual(erg.stdout.splitlines(), [
             "✅ 3 Seite(n) gescannt",
             "📄 Scans/2026/2026-11/Scan_2026-11-12_21-50-00.pdf",
+        ])
+
+    def test_rueckmeldung_bei_einzelnen_pdfs(self):
+        erg = self.starte(ssh_befehl="einzug einzeln")
+        self.assertEqual(erg.stdout.splitlines(), [
+            "✅ 3 Seite(n) gescannt",
+            "📄 3 PDFs in Scans/2026/2026-11/",
         ])
 
     def test_fehler_wird_verstaendlich_gemeldet(self):
@@ -96,7 +109,8 @@ class KurzbefehlTest(unittest.TestCase):
     # --- alles andere muss abgelehnt werden ---------------------------------
     def test_fremde_befehle_werden_abgelehnt(self):
         for boese in ("rm -rf /", "einzug; reboot", "einzug && cat /etc/shadow", "$(reboot)",
-                      "bash", "scannen -q einzug", "einzug farbe extra", "test"):
+                      "bash", "scannen -q einzug", "einzug farbe extra", "test",
+                      "einzug einzeln; reboot", "einzug --einzeln", "einzeln"):
             erg = self.starte(ssh_befehl=boese)
             self.assertEqual(erg.returncode, 2, boese)
             self.assertIn("Unbekannter Befehl", erg.stdout)

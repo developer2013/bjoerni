@@ -121,7 +121,7 @@ bash ./proxmox/lxc-erstellen.sh
 Am Ende sieht die Ausgabe ungefähr so aus:
 
 ```
-scan2nas 1.0.0 – Selbsttest (Konfiguration: /etc/scan2nas/scan2nas.conf)
+scan2nas 1.1.0 – Selbsttest (Konfiguration: /etc/scan2nas/scan2nas.conf)
 
  ✔ scanimage ist installiert
  ✔ img2pdf ist installiert

@@ -19,7 +19,7 @@ set -uo pipefail
 SCAN2NAS="${SCAN2NAS_BEFEHL:-/usr/local/bin/scan2nas}"
 AUTH_DATEI="${SCAN2NAS_AUTH_DATEI:-/root/.ssh/authorized_keys}"
 DIESES_SKRIPT="/usr/local/bin/scan2nas-kurzbefehl"
-ERLAUBT="glas, glas grau, einzug, einzug farbe, foto, status"
+ERLAUBT="glas, glas grau, einzug, einzug farbe, einzug einzeln, foto, status"
 
 hilfe() {
   cat <<EOF
@@ -33,6 +33,7 @@ Befehle, die der Kurzbefehl schicken darf:
   glas grau      eine Seite vom Vorlagenglas, Graustufen
   einzug         alle Seiten aus dem Einzug, Graustufen (Dokumente)
   einzug farbe   alle Seiten aus dem Einzug, Farbe
+  einzug einzeln jedes Blatt aus dem Einzug als eigenes PDF, Graustufen
   foto           Vorlagenglas, Farbe, 600 dpi, ohne Texterkennung
   status         ist der Scanner bereit? liegt Papier im Einzug?
 
@@ -63,17 +64,24 @@ schluessel_eintragen() {
 
 # Führt scan2nas aus und fasst das Ergebnis in zwei kurze Zeilen fürs iPhone zusammen.
 scannen() {
-  local ausgabe code seiten ziel pfad fehlertext
+  local ausgabe code seiten pfad fehlertext gespeichert wartend
   ausgabe="$("$SCAN2NAS" scannen "$@" 2>&1)"
   code=$?
   if (( code == 0 )); then
     seiten="$(grep -oE '[0-9]+ Seite\(n\) gescannt' <<<"$ausgabe" | tail -n1)"
-    ziel="$(grep -oE '(Gespeichert auf dem NAS|In der Warteschlange): .*' <<<"$ausgabe" | tail -n1)"
+    gespeichert="$(grep -c 'Gespeichert auf dem NAS: ' <<<"$ausgabe")"
+    wartend="$(grep -c 'In der Warteschlange: ' <<<"$ausgabe")"
+    pfad="$(grep -oE 'Gespeichert auf dem NAS: .*' <<<"$ausgabe" | tail -n1)"
+    pfad="${pfad#*: }"
+    pfad="${pfad#/mnt/nas/}"
     echo "✅ ${seiten:-Scan fertig}"
-    case $ziel in
-      "Gespeichert auf dem NAS: "*) pfad="${ziel#*: }"; echo "📄 ${pfad#/mnt/nas/}" ;;
-      "In der Warteschlange: "*)    echo "⏳ NAS nicht erreichbar – wird nachgeliefert" ;;
-    esac
+    if (( wartend > 0 )); then
+      echo "⏳ NAS nicht erreichbar – wird nachgeliefert"
+    elif (( gespeichert > 1 )); then
+      echo "📄 ${gespeichert} PDFs in ${pfad%/*}/"   # „einzug einzeln“: ein PDF pro Blatt
+    elif (( gespeichert == 1 )); then
+      echo "📄 ${pfad}"
+    fi
   else
     fehlertext="$(grep -E '^(FEHLER|WARNUNG): ' <<<"$ausgabe" | tail -n1 | sed -E 's/^(FEHLER|WARNUNG): //')"
     echo "❌ Scan fehlgeschlagen"
@@ -103,6 +111,7 @@ case $befehl in
   "glas grau")   scannen -q glas -m grau ;;
   einzug)        scannen -q einzug -m grau ;;
   "einzug farbe") scannen -q einzug -m farbe ;;
+  "einzug einzeln") scannen -q einzug -m grau --einzeln ;;
   foto)          scannen -q glas -m farbe -d 600 --ohne-ocr ;;
   status)        "$SCAN2NAS" status 2>&1 ;;
   *)

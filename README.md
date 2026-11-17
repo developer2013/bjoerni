@@ -27,7 +27,8 @@ flowchart LR
 
 Und das passiert mit jedem Scan:
 
-- Er wird zu einem **PDF** (mehrere Seiten aus dem Einzug landen in *einer* Datei).
+- Er wird zu einem **PDF**. Mehrere Seiten aus dem Einzug landen in *einer* Datei,
+  auf Wunsch auch jedes Blatt in einer eigenen (`einzug einzeln`).
 - **Texterkennung (OCR)** auf Deutsch: Du kannst später im PDF nach Wörtern suchen.
   Schiefe und verkehrt herum eingelegte Seiten werden automatisch gerade gedreht.
 - Die Datei landet auf dem NAS, sortiert nach Jahr und Monat:
@@ -91,6 +92,7 @@ mit `pct enter <ID>` auf dem Host.
 scan2nas test                      # Prüft alles: Scanner, NAS, Programme
 scan2nas scannen                   # Eine Seite vom Glas scannen
 scan2nas scannen -q einzug         # Alle Seiten aus dem Einzug in ein PDF
+scan2nas scannen -q einzug --einzeln  # Jedes Blatt aus dem Einzug als eigenes PDF
 scan2nas scannen -m grau -d 150    # Graustufen, 150 dpi (kleine Datei)
 scan2nas status                    # Ist der Scanner bereit? Liegt Papier im Einzug?
 scan2nas warteschlange             # Wartende Scans sofort aufs NAS schieben

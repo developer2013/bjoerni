@@ -46,6 +46,7 @@ Im Container (`pct enter <ID>` auf dem Proxmox-Host):
 scan2nas scannen                    # 1 Seite vom Glas, Farbe, 300 dpi, mit OCR
 scan2nas scannen -q einzug          # alle Seiten aus dem Einzug → ein PDF
 scan2nas scannen -q einzug -m grau  # Einzug in Graustufen (kleinere Dateien)
+scan2nas scannen -q einzug --einzeln  # jedes Blatt aus dem Einzug → eigenes PDF
 scan2nas scannen -d 600             # hohe Auflösung, z. B. für Fotos
 scan2nas scannen --ohne-ocr         # ohne Texterkennung (schneller)
 ```
@@ -56,6 +57,7 @@ scan2nas scannen --ohne-ocr         # ohne Texterkennung (schneller)
 | `-m`, `--modus` | `farbe`, `grau` | `MODUS="farbe"` |
 | `-d`, `--dpi` | z. B. `150`, `300`, `600` | `AUFLOESUNG="300"` |
 | `--ohne-ocr` | – | `OCR_AKTIV="ja"` |
+| `--einzeln` | – | aus: alle Blätter in **ein** PDF. Mit `--einzeln` wird jedes Blatt ein eigenes PDF (`…_Blatt-1.pdf`, `…_Blatt-2.pdf` …) |
 
 Weitere Befehle:
 

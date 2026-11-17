@@ -34,7 +34,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Dict, List, Optional
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 STANDARD_KONFIG = "/etc/scan2nas/scan2nas.conf"
 
 # Maximale Laufzeiten externer Programme (Sekunden)
@@ -424,8 +424,34 @@ def ocr_anwenden(pdf: Path, k: Konfiguration) -> Path:
     return pdf
 
 
-def scannen(k: Konfiguration, quelle: str, modus: str, dpi: int, ocr: bool) -> Path:
-    """Scannt eine Seite (Glas) oder den ganzen Einzug, baut ein PDF und legt es ab."""
+def pdf_erstellen(bilder: List[Path], pdf: Path, dpi: int) -> Path:
+    """Fügt gescannte Seiten mit img2pdf zu einem PDF zusammen (ohne die Bilder neu zu kodieren)."""
+    try:
+        subprocess.run(["img2pdf", f"--imgsize={dpi}dpi", "-o", str(pdf)] + [str(b) for b in bilder],
+                       check=True, capture_output=True, text=True)
+    except FileNotFoundError:
+        raise ScanFehler("img2pdf fehlt – bitte 'apt install img2pdf' ausführen.") from None
+    except subprocess.CalledProcessError as fehler:
+        raise ScanFehler(f"PDF konnte nicht erstellt werden: {fehler.stderr.strip()}") from None
+    return pdf
+
+
+def blatt_relpfad(relpfad: Path, nummer: int, anzahl: int) -> Path:
+    """Dateiname für ein einzelnes Blatt: Scan_…_Blatt-1.pdf, ab 10 Blatt Blatt-01, Blatt-02 …
+
+    Bewusst nicht _1, _2: Diese Endungen vergibt freier_dateiname schon bei Namensgleichheit.
+    """
+    breite = len(str(anzahl))
+    return relpfad.with_name(f"{relpfad.stem}_Blatt-{nummer:0{breite}d}{relpfad.suffix}")
+
+
+def scannen(k: Konfiguration, quelle: str, modus: str, dpi: int, ocr: bool,
+            einzeln: bool = False) -> List[Path]:
+    """Scannt eine Seite (Glas) oder den ganzen Einzug, baut PDF(s) und legt sie ab.
+
+    Normal landen alle Seiten in EINEM PDF. Mit `einzeln` wird jedes Blatt ein eigenes
+    PDF (…_Blatt-1.pdf, …_Blatt-2.pdf). Rückgabe: die abgelegten Dateien in Blattreihenfolge.
+    """
     sane_quelle = {"glas": k.text("SANE_QUELLE_GLAS"), "einzug": k.text("SANE_QUELLE_EINZUG")}.get(quelle)
     sane_modus = {"farbe": k.text("SANE_MODUS_FARBE"), "grau": k.text("SANE_MODUS_GRAU")}.get(modus)
     if sane_quelle is None:
@@ -464,21 +490,21 @@ def scannen(k: Konfiguration, quelle: str, modus: str, dpi: int, ocr: bool) -> P
             if erg.returncode != 0:
                 log.warning("scanimage meldet Exit-Code %d, %d Seite(n) sind aber angekommen: %s",
                             erg.returncode, len(seiten), erg.stderr.strip())
-            log.info("%d Seite(n) gescannt – erstelle PDF …", len(seiten))
+            gruppen = [[seite] for seite in seiten] if einzeln else [seiten]
+            if len(gruppen) > 1:
+                log.info("%d Seite(n) gescannt – erstelle %d einzelne PDFs …", len(seiten), len(gruppen))
+            else:
+                log.info("%d Seite(n) gescannt – erstelle PDF …", len(seiten))
 
-            pdf = tmp_pfad / "scan.pdf"
-            try:
-                subprocess.run(["img2pdf", f"--imgsize={dpi}dpi", "-o", str(pdf)] + [str(s) for s in seiten],
-                               check=True, capture_output=True, text=True)
-            except FileNotFoundError:
-                raise ScanFehler("img2pdf fehlt – bitte 'apt install img2pdf' ausführen.") from None
-            except subprocess.CalledProcessError as fehler:
-                raise ScanFehler(f"PDF konnte nicht erstellt werden: {fehler.stderr.strip()}") from None
-
-            if ocr:
-                pdf = ocr_anwenden(pdf, k)
             relpfad = ziel_relpfad(k.text("DATEINAME_MUSTER"), zeitpunkt, "pdf")
-            return ablegen(pdf, relpfad, k, verschieben=True)
+            abgelegt: List[Path] = []
+            for nummer, gruppe in enumerate(gruppen, start=1):
+                pdf = pdf_erstellen(gruppe, tmp_pfad / f"scan-{nummer}.pdf", dpi)
+                if ocr:
+                    pdf = ocr_anwenden(pdf, k)
+                ziel = blatt_relpfad(relpfad, nummer, len(gruppen)) if len(gruppen) > 1 else relpfad
+                abgelegt.append(ablegen(pdf, ziel, k, verschieben=True))
+            return abgelegt
 
 
 # ---------------------------------------------------------------------------
@@ -714,6 +740,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("-m", "--modus", choices=["farbe", "grau"], help="Farbe oder Graustufen")
     p.add_argument("-d", "--dpi", type=int, help="Auflösung, z. B. 150, 300, 600")
     p.add_argument("--ohne-ocr", action="store_true", help="keine Texterkennung")
+    p.add_argument("--einzeln", action="store_true",
+                   help="beim Einzug: jedes Blatt als eigenes PDF (sonst alle in einem)")
 
     p = befehle.add_parser("uebernehmen", help="vorhandene Datei(en) aufs NAS legen")
     p.add_argument("dateien", nargs="+", metavar="DATEI")
@@ -735,7 +763,8 @@ def main(argv: Optional[List[str]] = None) -> int:
 
         if args.befehl == "scannen":
             scannen(k, args.quelle or k.text("QUELLE"), args.modus or k.text("MODUS"),
-                    args.dpi or k.zahl("AUFLOESUNG"), k.janein("OCR_AKTIV") and not args.ohne_ocr)
+                    args.dpi or k.zahl("AUFLOESUNG"), k.janein("OCR_AKTIV") and not args.ohne_ocr,
+                    einzeln=args.einzeln)
             return 0
         if args.befehl == "uebernehmen":
             return uebernehmen(k, args.dateien, args.verschieben)
